@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Before it fades</title>
+<meta name="claude:search" content="An interactive recruitment site for a design research study on dream recall, styled as a dark VHS tape screen with grain and glowing cyan pixel text that always carries a little static. The title before it fades keeps slipping into VHS tracking noise and you press and hold the screen (or a key) to hold it steady; once it settles, an old-TV on-screen menu appears with pages about the study, what happens, privacy, who runs it and how to join by email. Soft generated sound follows the static, with a thud on press and small blips in the menu; a corner button turns sound off.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0c;--ink:#9fe6f6;--hi:#0a0b0c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{color:var(--ink);font:24px/1.2 VT323,ui-monospace,Menlo,monospace;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#tv{position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#ui{touch-action:auto;user-select:text;-webkit-user-select:text}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.glow{color:var(--ink);text-shadow:2px 0 rgba(255,60,90,.35),-2px 0 rgba(60,220,255,.45),0 0 8px rgba(130,225,250,.55);letter-spacing:.06em}
+#osd{position:absolute;inset:0;pointer-events:none;z-index:2;font-size:clamp(20px,4.6vw,30px)}
+#osd .l{position:absolute;top:5%;left:6%}#osd .r{position:absolute;top:5%;right:6%}
+#snd{all:unset;position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:16px;z-index:6;cursor:pointer;font-size:clamp(14px,3.2vw,18px);opacity:.5;color:var(--ink);letter-spacing:.06em;padding:6px}
+#snd:focus-visible{outline:1px dashed currentColor;opacity:1}
+#hint{position:absolute;left:0;right:0;bottom:10%;text-align:center;z-index:2;opacity:0;transition:opacity .5s;pointer-events:none;font-size:clamp(18px,4vw,26px)}
+#tmenu{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:2;opacity:0;visibility:hidden;transition:opacity .6s;font-size:clamp(21px,4.8vw,30px);text-transform:uppercase}
+#tmenu.on{opacity:1;visibility:visible}
+#tmenu ul{list-style:none;margin:0;padding:0}
+#tmenu button{all:unset;cursor:pointer;display:block;padding:.06em .3em;white-space:nowrap}
+#tmenu button::before{content:"  ";white-space:pre}
+#tmenu button.sel::before{content:"▶ "}
+#tmenu button:focus-visible{outline:1px dashed currentColor}
+#tmenu .k{margin-top:.8em;font-size:.72em;opacity:.7;white-space:nowrap}
+#ui{position:absolute;inset:0;display:none;overflow-y:auto;padding:clamp(28px,8vh,80px) 20px 40px;z-index:4;background:var(--bg)}
+#ui .col{max-width:620px;margin:0 auto;padding-bottom:5em;opacity:.92;filter:blur(.3px);font-size:clamp(21px,4.6vw,28px)}
+.rule{display:flex;align-items:center;gap:.6em;white-space:nowrap;overflow:hidden;margin-bottom:1.1em}.rule::before,.rule::after{content:"";flex:1;border-top:2px dashed currentColor;opacity:.7}
+.page p{margin:0 0 .9em 1.3em;white-space:pre-wrap}
+.page h2{all:unset;display:inline-block;background:var(--ink);color:var(--hi);text-shadow:none;padding:0 .4em;margin:0 0 1em 1.3em;font-size:1em}
+.mail{word-break:break-all}
+.status[hidden]{display:none}
+.status{z-index:6;position:fixed;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 40px));bottom:calc(env(safe-area-inset-bottom) + 18px);padding:.45em 0 .2em;border-top:2px solid currentColor;background:var(--bg);display:flex;justify-content:space-between;gap:1em;font-size:.68em;letter-spacing:.1em;color:#7fbccb}
+.acts{margin-left:1.3em;display:flex;flex-wrap:wrap;gap:.6em}
+.acts button,.acts a{all:unset;cursor:pointer;border:2px solid currentColor;padding:.05em .5em;color:var(--ink)}
+.acts button:focus-visible,.acts a:focus-visible,#back:focus-visible{background:var(--ink);color:var(--hi);text-shadow:none}
+#back{all:unset;cursor:pointer;margin:1.4em 0 0 1.3em;display:inline-block}
+.cur{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+#tn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;mix-blend-mode:multiply;opacity:.6;image-rendering:pixelated}
+#ui{z-index:3!important}
+#crt{position:absolute;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65));animation:fl 3.4s steps(1) infinite}
+@keyframes fl{0%,100%{opacity:1}46%{opacity:.85}47%{opacity:1}80%{opacity:.92}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<div id="tv">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <h1 class="sr">Before it fades: a design study on dream recall</h1>
+  <button id="snd" aria-pressed="true">SOUND ON</button>
+  <div id="hint" class="glow" aria-live="polite"><span style="background:rgba(0,0,0,.75);padding:.1em .5em">*Hold to keep it from fading <span class="cur">_</span></span></div>
+  <nav id="tmenu" class="glow" aria-label="Menu"><ul></ul></nav>
+  <div id="ui" class="glow" role="main"><div class="col" id="col"></div></div>
+  <div class="status glow" id="status" hidden><span id="now"></span><span>UTS HREC HE-2026-0985</span></div>
+  <canvas id="tn" width="200" height="356" aria-hidden="true"></canvas>
+  <div id="crt"></div>
+</div>
+<script>
+{
+const PAGES={
+ about:{t:"About",st:"Readme",b:["BEFORE IT FADES is a design research study on dream recall.","Exploring why people are curious about their dreams, and ways that could make recording dreams easier, to help fellow dreamers hold onto them a little better.","2 weeks · online · 18+","This is a UTS research study, conducted as part of Master of Interaction Design studies at the University of Technology Sydney."],small:"UTS HREC HE-2026-0985"},
+ what:{t:"Schedule",st:"What happens",b:["1. An onboarding interview.","2. Two weeks recording your dreams.","3. A closing interview."]},
+ yours:{t:"Off the record",st:"Your dreams stay yours",b:["I won't see or ask for what you write or record.","I won't ask about the content.","No commitment. You can change your mind at any time."]},
+ who:{t:"Who can join",st:"Is this for me?",b:["Looking for people who are:","*  18 or over","*  Curious about their dreams","*  Able to take part online over 2 weeks","","No experience recording dreams needed."]},
+ join:{t:"Join",st:"Reach out",b:["Curious? Email me and I'll send you the full information.","No commitment. You can change your mind at any time."],mail:"elva.yaputra@student.uts.edu.au"}
+};
+const ITEMS=[["about","About"],["what","Schedule"],["yours","Off the record"],["who","Who can join"],["join","Join"]];
+const $=id=>document.getElementById(id),tv=$("tv"),cv=$("cv"),g=cv.getContext("2d"),ui=$("ui"),col=$("col"),tm=$("tmenu"),hint=$("hint");
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const INK="#9fe6f6",INTRO=still?0:2.1;
+let state="title",sel=0,t0=performance.now(),typer=null;
+let W,H,fs,wl,base,B,blocks=[],fadeLeft=0,sig=0,lock=0,locked=false,taps=0,lastE=0,shake=0,bands=[],kicks=[],dust=[],holding=false;
+
+
+
+// ---------- sound (made in the browser, starts on first touch) ----------
+const S={on:true,ctx:null};
+function audio(){if(S.ctx||!S.on)return;try{const c=S.ctx=new (window.AudioContext||window.webkitAudioContext)();S.m=c.createGain();S.m.gain.value=.7;S.m.connect(c.destination);
+  const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;S.nb=nb;
+  const n=c.createBufferSource();n.buffer=nb;n.loop=true;const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2200;bp.Q.value=.6;S.hg=c.createGain();S.hg.gain.value=0;n.connect(bp).connect(S.hg).connect(S.m);n.start();
+  S.hum=c.createGain();S.hum.gain.value=.025;for(const f of[60,120]){const o=c.createOscillator();o.frequency.value=f;o.connect(S.hum);o.start()}S.hum.connect(S.m);
+ }catch{S.ctx=null}}
+function tone(f1,f2,dur,type="square",vol=.05){if(!S.ctx||!S.on)return;const c=S.ctx,t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(S.m);o.start(t);o.stop(t+dur+.02)}
+function burst(dur,freq,vol,type="lowpass"){if(!S.ctx||!S.on)return;const c=S.ctx,t=c.currentTime,n=c.createBufferSource();n.buffer=S.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;const gn=c.createGain();gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);n.connect(f).connect(gn).connect(S.m);n.start(t,Math.random());n.stop(t+dur+.02)}
+const sfx={knock:()=>{tone(110,38,.22,"sine",.35);burst(.12,700,.25)},sel:()=>tone(880,880,.04,"square",.035),open:()=>{tone(520,1040,.09,"square",.04);burst(.05,4000,.06,"highpass")},
+  back:()=>tone(1040,520,.09,"square",.04),tick:()=>burst(.018,5000,.03,"highpass"),settle:()=>{tone(330,660,.5,"sine",.08);burst(.4,1200,.08)},copy:()=>tone(990,1320,.08,"square",.04)};
+function setHiss(v){if(S.ctx&&S.hg)S.hg.gain.setTargetAtTime(S.on?v:0,S.ctx.currentTime,.06)}
+
+// ---------- canvases ----------
+const tc=document.createElement("canvas"),tx=tc.getContext("2d");
+const qc=document.createElement("canvas"),qx=qc.getContext("2d");
+const nz=document.createElement("canvas");nz.width=180;nz.height=320;const nx=nz.getContext("2d"),nd=nx.createImageData(180,320),nu=new Uint32Array(nd.data.buffer);
+const sn=document.createElement("canvas");sn.width=48;sn.height=40;const sx=sn.getContext("2d"),sd=sx.createImageData(48,40),su=new Uint32Array(sd.data.buffer);
+const grey=v=>(255<<24)|(v<<16)|(v<<8)|v;
+function grain(){for(let i=0;i<nu.length;i++)nu[i]=grey((Math.random()*255)|0);nx.putImageData(nd,0,0)}
+function streak(bright){for(let y=0;y<40;y++){const row=Math.random()*(bright?120:60)+(bright?120:20);for(let x=0;x<48;x++)su[y*48+x]=grey(Math.max(0,Math.min(255,row+(Math.random()-.5)*(bright?160:220)))|0)}sx.putImageData(sd,0,0)}
+
+function measure(){
+  const d=Math.min(2,devicePixelRatio||1);W=cv.width=tc.width=Math.round(tv.clientWidth*d);H=cv.height=tc.height=Math.round(tv.clientHeight*d);
+  qc.width=Math.max(1,W>>3);qc.height=Math.max(1,H>>3);
+  const o=document.createElement("canvas");o.width=W;o.height=H;const c=o.getContext("2d");
+  const L1="BEFORE IT FADES";c.font=`300px VT323,ui-monospace,monospace`;fs=Math.min(300*W*.8/c.measureText(L1).width,H*.09);c.font=`${fs}px VT323,ui-monospace,monospace`;
+  const tw=c.measureText(L1).width;wl=(W-tw)/2;base=H*.42;c.fillStyle="#fff";c.fillText(L1,wl,base);fadeLeft=wl+c.measureText("BEFORE IT ").width;
+  const dd=c.getImageData(0,0,W,H).data;B=Math.max(2,Math.round(fs/13));blocks=[];
+  for(let y=0;y<H;y+=B)for(let x=0;x<W;x+=B)if(dd[((y+(B>>1))*W+x+(B>>1))*4+3]>110)blocks.push({x,y,f:x>fadeLeft,n:Math.random(),d:Math.random()});
+  tm.style.top=(base/H*100+11)+"%";
+}
+
+function knock(px,py){
+  audio();sfx.knock();taps++;sig=Math.min(1,sig+.08);shake=Math.min(W,H)*.025;
+  if(py!==undefined)kicks.push({y:py,t:performance.now()});
+  if(!still&&tv.animate)tv.animate([{transform:"translate(0,0)"},{transform:"translate(-6px,3px)"},{transform:"translate(5px,-4px)"},{transform:"translate(-3px,2px)"},{transform:"translate(0,0)"}],{duration:260});
+}
+
+function draw(now){
+  const e0=(now-t0)/1000;
+  g.fillStyle="#0a0b0c";g.fillRect(0,0,W,H);
+  // opening: full tracking noise, then it clears
+  const e=Math.max(0,e0-INTRO),dt=Math.min(.05,Math.max(0,e-lastE));lastE=e;
+  if(e0<INTRO)sig=0;
+  else if(still){sig=1;if(!locked){locked=true;showMenu()}}
+  else if(!locked){if(e<1.2)sig=Math.min(1,e/1.2);else{if(holding)sig=Math.min(1,sig+dt*.9);else sig=Math.max(0,sig-dt*(.24-.12*lock));if(sig>.6)lock+=dt/4.5;if(e>24)lock=1;if(lock>=1){locked=true;showMenu()}}}
+  else sig=Math.min(1,sig+dt*1.5);
+  hint.style.opacity=(!locked&&e0>INTRO+2.6&&!holding)?1:0;
+  setHiss(state==="title"?.03+(1-sig)*.32:.015);
+
+  // title into its own layer
+  tx.clearRect(0,0,W,H);
+  const fa=still?.7:.3+.7*(.5+.5*Math.cos(e*Math.PI*2/7)),fadeK=.65+.35*fa;
+  const fb=[];
+  for(const k of blocks){const thr=k.f?sig*fadeK:sig;
+    if(k.n<thr){tx.globalAlpha=k.f?fa:1;tx.fillStyle=INK;tx.fillRect(k.x,k.y,B,B);tx.globalAlpha=1;if(k.f)fb.push(k)}}
+  // particles lifting off FADES, more as it dims
+  if(!still&&fb.length){const nNew=Math.random()<(1.25-fa)*1.6*sig?1+(Math.random()<.4?1:0):0;for(let i=0;i<nNew;i++){const k=fb[(Math.random()*fb.length)|0];dust.push({x:k.x,y:k.y,vx:(Math.random()-.1)*B*4,vy:-(4+Math.random()*7)*B,l:0,m:1.8+Math.random()*1.8,s:B*(.35+Math.random()*.45)})}}
+  dust=dust.filter(p=>p.l<p.m);
+  for(const p of dust){p.l+=dt;p.x+=p.vx*dt+Math.sin(p.l*3+p.y*.01)*B*.15;p.y+=p.vy*dt;tx.globalAlpha=Math.max(0,.9*(1-p.l/p.m));tx.fillStyle=INK;tx.fillRect(p.x,p.y,p.s,p.s)}
+  tx.globalAlpha=1;
+  const TAG="A design study on dream recall",n=still?TAG.length:Math.min(TAG.length,Math.floor(Math.max(0,e-1.2)*22));
+  tx.font=`${Math.round(fs*.5)}px VT323,ui-monospace,monospace`;tx.fillStyle=INK;tx.textBaseline="top";
+  const tgw=tx.measureText(TAG).width;tx.globalAlpha=.4+.6*sig;tx.fillText(TAG.slice(0,n),(W-tgw)/2,base+fs*.35);tx.globalAlpha=1;
+
+  const ox=shake?(Math.random()-.5)*shake:0,oy=shake?(Math.random()-.5)*shake:0;if(shake)shake*=.86;if(shake<.5)shake=0;
+  // glow
+  qx.clearRect(0,0,qc.width,qc.height);qx.drawImage(tc,0,0,qc.width,qc.height);
+  g.globalCompositeOperation="lighter";g.globalAlpha=.6;g.imageSmoothingEnabled=true;g.drawImage(qc,ox,oy,W,H);g.globalAlpha=1;g.globalCompositeOperation="source-over";
+  // horizontal smear when the signal is weak
+  const sm=1-sig;
+  if(sm>.02&&!still){g.globalAlpha=.35*sm;for(const k of[1,2.2,3.6])g.drawImage(tc,ox+k*W*.012*sm*3,oy);g.globalAlpha=1}
+  // main title, with row-tearing as the signal goes
+  if(sm>.15&&!still){const sl=Math.max(2,Math.round(H/160));for(let y=Math.round(base-fs);y<base+fs*.9;y+=sl)g.drawImage(tc,0,y,W,sl,ox+Math.sin(y*.05+e*11)*W*.03*sm,y+oy,W,sl)}
+  else g.drawImage(tc,ox,oy);
+
+  // fine grain always
+  grain();g.globalAlpha=.09;g.imageSmoothingEnabled=false;g.drawImage(nz,0,0,W,H);g.globalAlpha=1;g.imageSmoothingEnabled=true;
+
+  // VHS tracking bands: a few always, many as the signal drops; full cover at zero
+  if(!still){
+    const want=1+Math.round(sm*8);while(bands.length<want)bands.push({y:Math.random()*H,v:(Math.random()<.5?-1:1)*H*(.02+Math.random()*.08),h:.03+Math.random()*.1,b:Math.random()<.25});
+    while(bands.length>want)bands.pop();
+    for(const b of bands){b.y+=b.v*dt*(1+sm*3);if(b.y>H)b.y=-H*.1;if(b.y<-H*.2)b.y=H;
+      const h=H*b.h*(.35+sm*1.4);streak(b.b);g.globalAlpha=Math.min(.95,.25+sm*.85);g.drawImage(sn,0,b.y,W,h);
+      g.fillStyle="#000";g.globalAlpha=.5;g.fillRect(0,b.y-2,W,3);g.globalAlpha=1}
+    if(sm>.85){streak(false);g.globalAlpha=(sm-.85)/.15;g.drawImage(sn,0,0,W,H);g.globalAlpha=1}
+    // tap kicks: a bright tracking roll from the tap
+    kicks=kicks.filter(k=>now-k.t<700);
+    for(const k of kicks){const a=(now-k.t)/700,h=H*.08*(1-a);streak(true);g.globalAlpha=.8*(1-a);g.drawImage(sn,0,k.y-h/2+(a*H*.15),W,h);g.globalAlpha=1}
+  }
+  // opening noise covers all
+  if(e0<INTRO){streak(false);g.drawImage(sn,0,0,W,H);if(e0>1.6){g.fillStyle="#0a0b0c";g.globalAlpha=(e0-1.6)/.5;g.fillRect(0,0,W,H);g.globalAlpha=1}}
+  requestAnimationFrame(draw);
+}
+
+// ---------- menu on the title screen ----------
+function buildMenu(){tm.querySelector("ul").innerHTML=ITEMS.map(([k,l],i)=>`<li><button data-k="${k}" class="${i===sel?"sel":""}">${l}</button></li>`).join("");
+  tm.querySelectorAll("button").forEach((b,i)=>{b.onclick=ev=>{ev.stopPropagation();sel=i;open(b.dataset.k)};b.onfocus=()=>{if(sel!==i){sel=i;mark()}};b.onpointerenter=()=>{if(sel!==i){sel=i;mark()}}})}
+function mark(){sfx.sel();tm.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("sel",i===sel))}
+function showMenu(){tm.classList.add("on");hint.style.display="none";sfx.settle()}
+
+// ---------- pages ----------
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const caret=document.createElement("span");caret.className="cur";caret.textContent="_";caret.setAttribute("aria-hidden","true");
+function typeLines(els,texts){clearTimeout(typer);els.forEach(e=>e.textContent="");
+  const lastIdx=texts.map((t,i)=>t?i:-1).filter(i=>i>=0).pop();
+  if(still){els.forEach((e,i)=>e.textContent=texts[i]);if(lastIdx!==undefined)els[lastIdx].append(caret);return}
+  let li=0,ci=0;const step=()=>{if(li>=els.length){if(lastIdx!==undefined)els[lastIdx].append(caret);return}
+    els[li].textContent=texts[li].slice(0,++ci);if(texts[li])els[li].append(caret);if(ci%2)sfx.tick();
+    if(ci>=texts[li].length){li++;ci=0;typer=setTimeout(step,160)}else typer=setTimeout(step,22)};step()}
+function open(k){
+  sfx.open();state="page";$("status").hidden=false;const p=PAGES[k];ui.style.display="block";
+  col.innerHTML=`<div class="rule">${esc(p.t.toUpperCase())}</div><div class="page"><h2>${esc((p.st||p.t).toUpperCase())}</h2>${p.b.map(()=>"<p class=t></p>").join("")}
+  ${p.mail?`<p class="mail">${esc(p.mail)}</p><div class="acts"><button id="copy">COPY EMAIL</button></div>`:""}
+  <button id="back">◀ BACK TO MENU</button></div>`;
+  typeLines([...col.querySelectorAll("p.t")],p.b);
+  $("back").onclick=back;$("back").focus({preventScroll:true});
+  const cp=$("copy");if(cp)cp.onclick=async()=>{sfx.copy();try{await navigator.clipboard.writeText(p.mail);cp.textContent="COPIED"}catch{cp.textContent="SELECT THE ADDRESS ABOVE"}};
+}
+function back(){sfx.back();state="title";$("status").hidden=true;ui.style.display="none";clearTimeout(typer);tm.querySelectorAll("button")[sel].focus({preventScroll:true})}
+
+// ---------- static over the words, always ----------
+{const c=$("tn"),x=c.getContext("2d"),d=x.createImageData(200,356),u=new Uint32Array(d.data.buffer);
+ const tick=()=>{for(let i=0;i<u.length;i++){const v=Math.random()<.22?(40+Math.random()*120)|0:(200+Math.random()*55)|0;u[i]=(255<<24)|(v<<16)|(v<<8)|v}x.putImageData(d,0,0);if(!still)setTimeout(()=>requestAnimationFrame(tick),66)};tick();
+ if(!still)(function jit(){const ls=[...document.querySelectorAll("#tmenu.on button,#ui p.t,#ui h2,#back")].filter(el=>el.offsetParent);if(ls.length&&Math.random()<.6){const el=ls[(Math.random()*ls.length)|0];el.style.transform=`translateX(${(Math.random()<.5?-1:1)*(2+Math.random()*5)}px)`;setTimeout(()=>el.style.transform="",70+Math.random()*90)}setTimeout(jit,500+Math.random()*1300)})();}
+
+// ---------- input ----------
+addEventListener("keydown",e=>{
+  if(state==="title"){
+    if(!locked){if(performance.now()-t0>INTRO*1000){e.preventDefault();if(!e.repeat){holding=true;knock(undefined,H*.5)}}return}
+    if(e.key==="ArrowDown"){sel=(sel+1)%ITEMS.length;e.preventDefault()}else if(e.key==="ArrowUp"){sel=(sel+ITEMS.length-1)%ITEMS.length;e.preventDefault()}
+    else if(e.key==="Enter"||e.key==="ArrowRight"||e.key===" "){e.preventDefault();open(ITEMS[sel][0]);return}else return;
+    mark();tm.querySelectorAll("button")[sel].focus({preventScroll:true});return}
+  if(state==="page"){if(e.target.closest&&e.target.closest(".acts")&&(e.key==="Enter"||e.key===" "))return;if(e.key==="Escape"||e.key==="ArrowLeft"||e.key==="Backspace"){e.preventDefault();back()}}
+});
+const canHold=e=>state==="title"&&!locked&&performance.now()-t0>=INTRO*1000&&!(e.target.closest&&e.target.closest("#tmenu"));
+tv.addEventListener("pointerdown",e=>{if(!canHold(e))return;e.preventDefault();try{tv.setPointerCapture(e.pointerId)}catch{}holding=true;const r=cv.getBoundingClientRect();knock((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)});
+["pointerup","pointercancel","lostpointercapture"].forEach(t=>tv.addEventListener(t,()=>holding=false));
+tv.addEventListener("contextmenu",e=>{if(state==="title")e.preventDefault()});
+addEventListener("keyup",()=>holding=false);addEventListener("blur",()=>holding=false);
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(measure,150)});
+
+buildMenu();
+const nowEl=$("now"),tick2=()=>{const d=new Date();nowEl.textContent=d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}).toUpperCase()};tick2();setInterval(tick2,10000);
+const sb=$("snd");sb.addEventListener("pointerdown",e=>e.stopPropagation());
+sb.onclick=e=>{e.stopPropagation();S.on=!S.on;sb.textContent=S.on?"SOUND ON":"SOUND OFF";sb.setAttribute("aria-pressed",S.on);if(S.on)audio();if(S.ctx)S.m.gain.setTargetAtTime(S.on?.7:0,S.ctx.currentTime,.05)};
+addEventListener("pointerdown",()=>{audio();S.ctx&&S.ctx.state==="suspended"&&S.ctx.resume()},{once:true});
+(document.fonts?document.fonts.load("40px VT323"):Promise.resolve()).then(()=>{measure();t0=performance.now();requestAnimationFrame(draw)},()=>{measure();requestAnimationFrame(draw)});
+}
+</script>
+</body>
+</html>
