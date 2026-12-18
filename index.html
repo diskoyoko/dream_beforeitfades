@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Before it fades</title>
-<meta name="claude:search" content="An interactive recruitment site for a design research study on dream recall, styled as a dark VHS tape screen with grain and glowing cyan pixel text that always carries a little static. The title before it fades keeps slipping into VHS tracking noise and you press and hold the screen (or a key) to hold it steady; once it settles, an old-TV on-screen menu appears with pages about the study, what happens, privacy, who runs it and how to join by email. Soft generated sound follows the static, with a thud on press and small blips in the menu; a corner button turns sound off.">
+<meta name="claude:search" content="An interactive recruitment site for a design research study on dream recall, styled as a dark VHS tape screen with grain and glowing cyan pixel text that always carries a little static. The title before it fades keeps slipping into VHS tracking noise and you press and hold the screen (or a key) to hold it steady; once it settles, an old-TV on-screen menu appears with pages about the study, what happens, privacy, who runs it and how to join by email. Soft generated sound follows the static; if you leave it idle the picture slips back into tracking noise until you hold it again, with a thud on press and small blips in the menu; a corner button turns sound off.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a0b0c;--ink:#9fe6f6;--hi:#0a0b0c}
@@ -48,6 +48,11 @@ body{color:var(--ink);font:24px/1.2 VT323,ui-monospace,Menlo,monospace;overflow:
 .cur{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
 #tn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;mix-blend-mode:multiply;opacity:.6;image-rendering:pixelated}
 #ui{z-index:3!important}
+#ns{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0}
+#ns.on{pointer-events:auto}
+#nsc{position:absolute;inset:0;width:100%;height:100%}
+.nsm{position:absolute;left:0;right:0;bottom:10%;text-align:center;font-size:clamp(18px,4vw,26px)}
+.hb2{background:rgba(0,0,0,.75);padding:.1em .5em}
 #crt{position:absolute;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65));animation:fl 3.4s steps(1) infinite}
 @keyframes fl{0%,100%{opacity:1}46%{opacity:.85}47%{opacity:1}80%{opacity:.92}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -61,6 +66,7 @@ body{color:var(--ink);font:24px/1.2 VT323,ui-monospace,Menlo,monospace;overflow:
   <div id="ui" class="glow" role="main"><div class="col" id="col"></div></div>
   <div class="status glow" id="status" hidden><span id="now"></span><span>UTS HREC HE-2026-0985</span></div>
   <canvas id="tn" width="200" height="356" aria-hidden="true"></canvas>
+  <div id="ns" aria-live="assertive"><canvas id="nsc"></canvas><div class="nsm glow"><span class="hb2">*Hold to keep it from fading <span class="cur">_</span></span></div></div>
   <div id="crt"></div>
 </div>
 <script>
@@ -86,6 +92,10 @@ const S={on:true,ctx:null};
 function audio(){if(S.ctx||!S.on)return;try{const c=S.ctx=new (window.AudioContext||window.webkitAudioContext)();S.m=c.createGain();S.m.gain.value=.7;S.m.connect(c.destination);
   const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;S.nb=nb;
   const n=c.createBufferSource();n.buffer=nb;n.loop=true;const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2200;bp.Q.value=.6;S.hg=c.createGain();S.hg.gain.value=0;n.connect(bp).connect(S.hg).connect(S.m);n.start();
+  S.bed=c.createGain();S.bed.gain.value=0;const dl=c.createBiquadFilter();dl.type="lowpass";dl.frequency.value=900;dl.connect(S.bed).connect(S.m);
+  [[220,.5],[220.9,.45],[329.6,.18],[440.4,.08]].forEach(([f,v])=>{const o=c.createOscillator();o.type="triangle";o.frequency.value=f;const gg=c.createGain();gg.gain.value=v*.06;
+    const l=c.createOscillator();l.frequency.value=.05+Math.random()*.1;const lg=c.createGain();lg.gain.value=v*.04;l.connect(lg).connect(gg.gain);l.start();o.connect(gg).connect(dl);o.start()});
+  const bz=c.createOscillator();bz.type="sawtooth";bz.frequency.value=120;const bzf=c.createBiquadFilter();bzf.type="bandpass";bzf.frequency.value=1400;bzf.Q.value=6;S.buzz=c.createGain();S.buzz.gain.value=0;bz.connect(bzf).connect(S.buzz).connect(S.m);bz.start();
   S.hum=c.createGain();S.hum.gain.value=.025;for(const f of[60,120]){const o=c.createOscillator();o.frequency.value=f;o.connect(S.hum);o.start()}S.hum.connect(S.m);
  }catch{S.ctx=null}}
 function tone(f1,f2,dur,type="square",vol=.05){if(!S.ctx||!S.on)return;const c=S.ctx,t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(S.m);o.start(t);o.stop(t+dur+.02)}
@@ -93,6 +103,8 @@ function burst(dur,freq,vol,type="lowpass"){if(!S.ctx||!S.on)return;const c=S.ct
 const sfx={knock:()=>{tone(110,38,.22,"sine",.35);burst(.12,700,.25)},sel:()=>tone(880,880,.04,"square",.035),open:()=>{tone(520,1040,.09,"square",.04);burst(.05,4000,.06,"highpass")},
   back:()=>tone(1040,520,.09,"square",.04),tick:()=>burst(.018,5000,.03,"highpass"),settle:()=>{tone(330,660,.5,"sine",.08);burst(.4,1200,.08)},copy:()=>tone(990,1320,.08,"square",.04)};
 function setHiss(v){if(S.ctx&&S.hg)S.hg.gain.setTargetAtTime(S.on?v:0,S.ctx.currentTime,.06)}
+let flk=0;function setBed(on){if(!S.ctx||!S.bed)return;const t=S.ctx.currentTime;S.bed.gain.setTargetAtTime(S.on&&on?1:0,t,.6);
+  if(Math.random()<.01)flk=4+Math.random()*8;const b=flk>0?(flk--%2?0:.006):.014;S.buzz.gain.setTargetAtTime(S.on&&on?b:0,t,flk>0?.005:.3)}
 
 // ---------- canvases ----------
 const tc=document.createElement("canvas"),tx=tc.getContext("2d");
@@ -130,7 +142,7 @@ function draw(now){
   else if(!locked){if(e<1.2)sig=Math.min(1,e/1.2);else{if(holding)sig=Math.min(1,sig+dt*.9);else sig=Math.max(0,sig-dt*(.24-.12*lock));if(sig>.6)lock+=dt/4.5;if(e>24)lock=1;if(lock>=1){locked=true;showMenu()}}}
   else sig=Math.min(1,sig+dt*1.5);
   hint.style.opacity=(!locked&&e0>INTRO+2.6&&!holding)?1:0;
-  setHiss(state==="title"?.03+(1-sig)*.32:.015);
+  if(!locked)setHiss(!holding&&e0>INTRO&&sig<.97?.04+(1-sig)*.34:0);setBed(state==="title");
 
   // title into its own layer
   tx.clearRect(0,0,W,H);
@@ -182,15 +194,15 @@ function draw(now){
 function buildMenu(){tm.querySelector("ul").innerHTML=ITEMS.map(([k,l],i)=>`<li><button data-k="${k}" class="${i===sel?"sel":""}">${l}</button></li>`).join("");
   tm.querySelectorAll("button").forEach((b,i)=>{b.onclick=ev=>{ev.stopPropagation();sel=i;open(b.dataset.k)};b.onfocus=()=>{if(sel!==i){sel=i;mark()}};b.onpointerenter=()=>{if(sel!==i){sel=i;mark()}}})}
 function mark(){sfx.sel();tm.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("sel",i===sel))}
-function showMenu(){tm.classList.add("on");hint.style.display="none";sfx.settle()}
+function showMenu(){if(typeof act==="function")act();tm.classList.add("on");hint.style.display="none";sfx.settle()}
 
 // ---------- pages ----------
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const caret=document.createElement("span");caret.className="cur";caret.textContent="_";caret.setAttribute("aria-hidden","true");
-function typeLines(els,texts){clearTimeout(typer);els.forEach(e=>e.textContent="");
+function typeLines(els,texts){clearTimeout(typer);typingDone=false;els.forEach(e=>e.textContent="");
   const lastIdx=texts.map((t,i)=>t?i:-1).filter(i=>i>=0).pop();
-  if(still){els.forEach((e,i)=>e.textContent=texts[i]);if(lastIdx!==undefined)els[lastIdx].append(caret);return}
-  let li=0,ci=0;const step=()=>{if(li>=els.length){if(lastIdx!==undefined)els[lastIdx].append(caret);return}
+  if(still){els.forEach((e,i)=>e.textContent=texts[i]);if(lastIdx!==undefined)els[lastIdx].append(caret);typingDone=true;return}
+  let li=0,ci=0;const step=()=>{if(li>=els.length){if(lastIdx!==undefined)els[lastIdx].append(caret);typingDone=true;lastAct=performance.now();return}
     els[li].textContent=texts[li].slice(0,++ci);if(texts[li])els[li].append(caret);if(ci%2)sfx.tick();
     if(ci>=texts[li].length){li++;ci=0;typer=setTimeout(step,160)}else typer=setTimeout(step,22)};step()}
 function open(k){
@@ -202,15 +214,38 @@ function open(k){
   $("back").onclick=back;$("back").focus({preventScroll:true});
   const cp=$("copy");if(cp)cp.onclick=async()=>{sfx.copy();try{await navigator.clipboard.writeText(p.mail);cp.textContent="COPIED"}catch{cp.textContent="SELECT THE ADDRESS ABOVE"}};
 }
-function back(){sfx.back();state="title";$("status").hidden=true;ui.style.display="none";clearTimeout(typer);tm.querySelectorAll("button")[sel].focus({preventScroll:true})}
+function back(){typingDone=true;act();sfx.back();state="title";$("status").hidden=true;ui.style.display="none";clearTimeout(typer);tm.querySelectorAll("button")[sel].focus({preventScroll:true})}
 
 // ---------- static over the words, always ----------
 {const c=$("tn"),x=c.getContext("2d"),d=x.createImageData(200,356),u=new Uint32Array(d.data.buffer);
  const tick=()=>{for(let i=0;i<u.length;i++){const v=Math.random()<.22?(40+Math.random()*120)|0:(200+Math.random()*55)|0;u[i]=(255<<24)|(v<<16)|(v<<8)|v}x.putImageData(d,0,0);if(!still)setTimeout(()=>requestAnimationFrame(tick),66)};tick();
  if(!still)(function jit(){const ls=[...document.querySelectorAll("#tmenu.on button,#ui p.t,#ui h2,#back")].filter(el=>el.offsetParent);if(ls.length&&Math.random()<.6){const el=ls[(Math.random()*ls.length)|0];el.style.transform=`translateX(${(Math.random()<.5?-1:1)*(2+Math.random()*5)}px)`;setTimeout(()=>el.style.transform="",70+Math.random()*90)}setTimeout(jit,500+Math.random()*1300)})();}
 
+// ---------- no signal: idle for a while and the picture drops out ----------
+const IDLE=5,ns=$("ns"),nsc=$("nsc"),nsx=nsc.getContext("2d");let nsBands=[],lastAct=performance.now(),noSig=false,nsHold=false,nsProg=0,nsA=0,typingDone=true,nsPrev=performance.now();
+const act=()=>{lastAct=performance.now()};
+["pointermove","wheel","touchmove"].forEach(t=>addEventListener(t,act,{passive:true}));ui.addEventListener("scroll",act,{passive:true});
+function nsTick(now){const dt=Math.min(.05,(now-nsPrev)/1000);nsPrev=now;if(holding)lastAct=now;
+  const eligible=!still&&((state==="title"&&locked)||(state==="page"&&typingDone));
+  if(!noSig&&eligible&&(now-lastAct)/1000>IDLE){noSig=true;nsProg=0;ns.classList.add("on")}
+  if(noSig){if(nsHold)nsProg+=dt;else nsProg=Math.max(0,nsProg-dt*.5);if(nsProg>1.4){noSig=false;nsHold=false;ns.classList.remove("on");lastAct=now;sfx.settle()}}
+  const target=noSig?Math.max(.15,1-nsProg/1.4):0;nsA+=(target-nsA)*Math.min(1,dt*(noSig&&!nsHold?2.2:6));ns.style.opacity=nsA.toFixed(3);
+  if(nsA>.01){const w=nsc.width=Math.round(tv.clientWidth/2),h=nsc.height=Math.round(tv.clientHeight/2);nsx.clearRect(0,0,w,h);
+    const want=1+Math.round(nsA*8);while(nsBands.length<want)nsBands.push({y:Math.random(),v:(Math.random()<.5?-1:1)*(.02+Math.random()*.08),h:.03+Math.random()*.1,b:Math.random()<.25});while(nsBands.length>want)nsBands.pop();
+    for(const b of nsBands){b.y+=b.v*dt*(1+nsA*3);if(b.y>1)b.y=-.1;if(b.y<-.2)b.y=1;const bh=h*b.h*(.35+nsA*1.4);streak(b.b);nsx.globalAlpha=Math.min(.95,.25+nsA*.85);nsx.drawImage(sn,0,b.y*h,w,bh);nsx.fillStyle="#000";nsx.globalAlpha=.5;nsx.fillRect(0,b.y*h-1,w,2);nsx.globalAlpha=1}
+    if(nsA>.6){streak(false);nsx.globalAlpha=(nsA-.6)/.4*.95;nsx.drawImage(sn,0,0,w,h);nsx.globalAlpha=1}
+    ui.style.transform=nsA>.2?`translateX(${(Math.random()-.5)*nsA*10}px)`:"";tm.style.filter=ui.style.filter=nsA>.05?`blur(${(nsA*1.5).toFixed(2)}px)`:"";}
+  else if(ui.style.transform||ui.style.filter){ui.style.transform="";ui.style.filter="";tm.style.filter=""}
+  if(state!=="title"||locked)setHiss(noSig&&!nsHold?.05+nsA*.3:0);
+  requestAnimationFrame(nsTick)}
+requestAnimationFrame(nsTick);
+ns.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();audio();nsHold=true;sfx.knock();try{ns.setPointerCapture(e.pointerId)}catch{}});
+["pointerup","pointercancel","lostpointercapture"].forEach(t=>ns.addEventListener(t,()=>nsHold=false));
+ns.addEventListener("contextmenu",e=>e.preventDefault());
+
 // ---------- input ----------
 addEventListener("keydown",e=>{
+  act();if(noSig){e.preventDefault();if(!e.repeat){nsHold=true;sfx.knock()}return}
   if(state==="title"){
     if(!locked){if(performance.now()-t0>INTRO*1000){e.preventDefault();if(!e.repeat){holding=true;knock(undefined,H*.5)}}return}
     if(e.key==="ArrowDown"){sel=(sel+1)%ITEMS.length;e.preventDefault()}else if(e.key==="ArrowUp"){sel=(sel+ITEMS.length-1)%ITEMS.length;e.preventDefault()}
@@ -219,10 +254,10 @@ addEventListener("keydown",e=>{
   if(state==="page"){if(e.target.closest&&e.target.closest(".acts")&&(e.key==="Enter"||e.key===" "))return;if(e.key==="Escape"||e.key==="ArrowLeft"||e.key==="Backspace"){e.preventDefault();back()}}
 });
 const canHold=e=>state==="title"&&!locked&&performance.now()-t0>=INTRO*1000&&!(e.target.closest&&e.target.closest("#tmenu"));
-tv.addEventListener("pointerdown",e=>{if(!canHold(e))return;e.preventDefault();try{tv.setPointerCapture(e.pointerId)}catch{}holding=true;const r=cv.getBoundingClientRect();knock((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)});
+tv.addEventListener("pointerdown",e=>{act();if(!canHold(e))return;e.preventDefault();try{tv.setPointerCapture(e.pointerId)}catch{}holding=true;const r=cv.getBoundingClientRect();knock((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)});
 ["pointerup","pointercancel","lostpointercapture"].forEach(t=>tv.addEventListener(t,()=>holding=false));
 tv.addEventListener("contextmenu",e=>{if(state==="title")e.preventDefault()});
-addEventListener("keyup",()=>holding=false);addEventListener("blur",()=>holding=false);
+addEventListener("keyup",()=>{holding=false;nsHold=false});addEventListener("blur",()=>holding=false);
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(measure,150)});
 
 buildMenu();
